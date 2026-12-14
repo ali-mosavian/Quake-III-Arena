@@ -541,6 +541,10 @@ vm_t *VM_Create( const char *module, int (*systemCalls)(int *),
 	// copy or compile the instructions
 	vm->codeLength = header->codeLength;
 
+#ifdef __EMSCRIPTEN__
+    /* WASM cannot execute the original native-code QVM JIT. */
+    interpret = VMI_BYTECODE;
+#endif
 	if ( interpret >= VMI_COMPILED ) {
 		vm->compiled = qtrue;
 		VM_Compile( vm, header );
@@ -701,7 +705,19 @@ int	QDECL VM_Call( vm_t *vm, int callnum, ... ) {
 	} else if ( vm->compiled ) {
 		r = VM_CallCompiled( vm, &callnum );
 	} else {
-		r = VM_CallInterpreted( vm, &callnum );
+#ifdef __EMSCRIPTEN__
+        /* WASM variadic arguments are not adjacent to the named parameter. */
+        {
+            int vmargs[10];
+            vmargs[0] = callnum;
+            va_start(ap, callnum);
+            for (i = 1; i < 10; i++) vmargs[i] = va_arg(ap, int);
+            va_end(ap);
+            r = VM_CallInterpreted(vm, vmargs);
+        }
+#else
+        r = VM_CallInterpreted( vm, &callnum );
+#endif
 	}
 
 	if ( oldVM != NULL ) // bk001220 - assert(currentVM!=NULL) for oldVM==NULL
@@ -826,7 +842,7 @@ void VM_LogSyscalls( int *args ) {
 
 
 
-#ifdef oDLL_ONLY // bk010215 - for DLL_ONLY dedicated servers/builds w/o VM
+#if defined(oDLL_ONLY) || defined(__EMSCRIPTEN__) // bk010215 - for DLL_ONLY dedicated servers/builds w/o VM
 int	VM_CallCompiled( vm_t *vm, int *args ) {
   return(0); 
 }

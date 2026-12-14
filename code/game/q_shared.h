@@ -250,7 +250,9 @@ static inline float LittleFloat (const float l) { return FloatSwap(&l); }
 #define	MAC_STATIC // bk: FIXME
 #define ID_INLINE inline 
 
-#ifdef __i386__
+#ifdef __EMSCRIPTEN__
+#define CPUSTRING "wasm32-webgl"
+#elif defined(__i386__)
 #define	CPUSTRING	"linux-i386"
 #elif defined __axp__
 #define	CPUSTRING	"linux-alpha"

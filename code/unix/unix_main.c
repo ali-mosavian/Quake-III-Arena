@@ -37,12 +37,15 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <sys/wait.h>
 #include <sys/mman.h>
 #include <errno.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #ifdef __linux__ // rb010123
   #include <mntent.h>
 #endif
 #include <dlfcn.h>
 
-#ifdef __linux__
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
   #include <fpu_control.h> // bk001213 - force dumps on divide by zero
 #endif
 
@@ -56,7 +59,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "linux_local.h" // bk001204
 
 // Structure containing functions exported from refresh DLL
+#ifdef __EMSCRIPTEN__
+extern refexport_t re;
+#else
 refexport_t re;
+#endif
 
 unsigned  sys_frame_time;
 
@@ -730,6 +737,8 @@ void *Sys_LoadDll( const char *name, char *fqpath ,
   snprintf (fname, sizeof(fname), "%saxp.so", name);
 #elif defined __mips__
   snprintf (fname, sizeof(fname), "%smips.so", name);
+#elif defined(__EMSCRIPTEN__)
+  snprintf(fname, sizeof(fname), "%s.wasm", name);
 #else
 #error Unknown arch
 #endif
@@ -1263,6 +1272,9 @@ int main ( int argc, char* argv[] )
 	InitSig();
 #endif
 
+#ifdef __EMSCRIPTEN__
+  emscripten_set_main_loop(Com_Frame, 0, 1);
+#else
   while (1)
   {
 #ifdef __linux__
@@ -1270,4 +1282,5 @@ int main ( int argc, char* argv[] )
 #endif
     Com_Frame ();
   }
+#endif
 }

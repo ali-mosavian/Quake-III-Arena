@@ -384,7 +384,9 @@ static void DrawMultitextured( shaderCommands_t *input, int stage ) {
 	//
 	// disable texturing on TEXTURE1, then select TEXTURE0
 	//
-	//qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
+	#ifdef __EMSCRIPTEN__
+    qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
+#endif
 	qglDisable( GL_TEXTURE_2D );
 
 	GL_SelectTexture( 0 );

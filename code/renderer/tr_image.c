@@ -742,7 +742,12 @@ image_t *R_CreateImage( const char *name, const byte *pic, int width, int height
 	}
 
 	image = tr.images[tr.numImages] = ri.Hunk_Alloc( sizeof( image_t ), h_low );
-	image->texnum = 1024 + tr.numImages;
+	#ifdef __EMSCRIPTEN__
+    /* WebGL requires generated names; desktop GL allowed implicit creation. */
+    qglGenTextures(1, &image->texnum);
+#else
+    image->texnum = 1024 + tr.numImages;
+#endif
 	tr.numImages++;
 
 	image->mipmap = mipmap;

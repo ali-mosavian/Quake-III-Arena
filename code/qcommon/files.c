@@ -196,11 +196,19 @@ or configs will never get loaded from disk!
 
 */
 
-#define	DEMOGAME			"demota"
+#ifdef __EMSCRIPTEN__
+#define DEMOGAME "demoq3"
+#else
+#define DEMOGAME "demota"
+#endif
 
 // every time a new demo pk3 file is built, this checksum must be updated.
 // the easiest way to get it is to just run the game and see what it spits out
-#define	DEMO_PAK_CHECKSUM	437558517u
+#ifdef __EMSCRIPTEN__
+#define DEMO_PAK_CHECKSUM 2985612116u
+#else
+#define DEMO_PAK_CHECKSUM 437558517u
+#endif
 
 // if this is defined, the executable positively won't work with any paks other
 // than the demo pak, even if productid is present.  This is only used for our
@@ -2879,6 +2887,10 @@ static void FS_SetRestrictions( void ) {
 	// make sure that the pak file has the header checksum we expect
 	for ( path = fs_searchpaths ; path ; path = path->next ) {
 		if ( path->pack ) {
+#ifdef __EMSCRIPTEN__
+            /* GPL game modules are a separate pack; validate the original demo data. */
+            if (Q_stricmp(path->pack->pakBasename, "pak0")) continue;
+#endif
 			// a tiny attempt to keep the checksum from being scannable from the exe
 			if ( (path->pack->checksum ^ 0x02261994u) != (DEMO_PAK_CHECKSUM ^ 0x02261994u) ) {
 				Com_Error( ERR_FATAL, "Corrupted pak0.pk3: %u", path->pack->checksum );

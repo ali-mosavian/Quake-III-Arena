@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Quake III Arena · Browser Demo</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui}body{margin:0;background:#111014;color:#e8e2d9}main{max-width:960px;margin:36px auto;padding:0 20px}h1{font-size:38px;letter-spacing:-1px;margin-bottom:8px}p{color:#bcb6ad;line-height:1.6}button{background:#b53023;color:white;border:0;border-radius:4px;padding:14px 26px;font:700 16px system-ui;cursor:pointer}button:disabled{opacity:.5}canvas{display:block;width:100%;aspect-ratio:8/5;background:black;outline:1px solid #393435;margin:24px 0}#status{color:#e0b778}pre{white-space:pre-wrap;max-height:200px;overflow:auto;font-size:12px;color:#9e978e}a{color:#e0b778}</style>
+<main><h1>QUAKE III ARENA</h1><p>Original id Software engine · WebAssembly / WebGL · Demo edition</p>
+<p>By starting, you agree to the <a href="DEMO-LICENSE.txt" target="_blank">original demo license</a>.</p>
+<button id="start" disabled>Loading engine…</button> <span id="status">Preparing WebAssembly</span>
+<canvas id="canvas" width="960" height="600" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<p>WASD to move · Mouse to aim / fire · Space to jump · Esc for menu · ~ for console.<br>Click the game to capture the mouse; Esc releases it. Local play only.</p>
+<details><summary>Engine log</summary><pre id="log"></pre></details></main>
+<script>
+const canvas=document.querySelector('canvas'), start=document.querySelector('#start'), status=document.querySelector('#status'), log=document.querySelector('#log');
+function print(text){log.textContent += text+'\n';log.scrollTop=log.scrollHeight;console.log(text)}
+window.addEventListener('error',e=>print('JS ERROR '+e.message+' '+e.error?.stack));
+window.addEventListener('unhandledrejection',e=>print('REJECTION '+e.reason+' '+e.reason?.stack));
+window.Module={canvas,noInitialRun:true,print,printErr:print,onExit(code){status.textContent="Engine exited ("+code+")"},onAbort(reason){status.textContent='Engine stopped: '+reason;start.disabled=true},onRuntimeInitialized(){start.disabled=false;start.textContent='Start demo';status.textContent='Ready'}};
+start.onclick=async()=>{
+ start.disabled=true;status.textContent='Loading demo assets…';
+ try{
+  const paths=['demoq3/pak0.pk3','demoq3/pak1.pk3'];
+  const files=await Promise.all(paths.map(async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+': HTTP '+r.status);return new Uint8Array(await r.arrayBuffer())}));
+  Module.FS.mkdirTree('/demoq3');paths.forEach((path,i)=>Module.FS.writeFile('/'+path,files[i]));
+  canvas.focus();status.textContent='Running';start.textContent='Demo running';
+  const args=['+set','net_noudp','1','+set','ttycon','0','+set','fs_restrict','1','+set','fs_homepath','/home/web_user','+set','vm_game','1','+set','vm_cgame','1','+set','vm_ui','1','+set','r_primitives','2','+set','r_vertexLight','0','+set','r_picmip','0','+set','s_initsound','1','+set','com_introplayed','1','+set','sv_pure','0','+set','g_gametype','0','+set','g_spSkill','2','+set','bot_minplayers','2','+map','q3dm1'];
+  Module.callMain(args);
+ }catch(e){status.textContent=e.message;start.textContent='Retry';start.disabled=false;print(e.stack||e)}
+};
+canvas.onclick=()=>{canvas.focus();canvas.requestPointerLock?.()};
+</script><script src="quake3.js"></script></html>
